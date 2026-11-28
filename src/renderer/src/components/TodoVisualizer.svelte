@@ -135,7 +135,9 @@
     if (todo.secret) toggleSecret()
   }
 
-  let renderedDescription = $derived(todo.description ? customMarked.parse(todo.description) : '')
+  let renderedDescription = $derived(
+    todo.description && !todo.closed ? customMarked.parse(todo.description) : ''
+  )
   let secret: boolean = $derived(todo.secret)
 </script>
 

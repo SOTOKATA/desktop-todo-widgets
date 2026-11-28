@@ -2,6 +2,7 @@ import type { Marked } from 'marked'
 import { parseStructure } from './parseStructure'
 import { registerStructureComponent } from './structureComponentMount'
 import { structures } from './structureRegistry'
+import type { Option } from './structureTypes'
 
 export function createStructureExtension(marked: Marked) {
   return {

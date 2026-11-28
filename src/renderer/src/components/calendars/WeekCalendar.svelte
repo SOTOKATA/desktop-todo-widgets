@@ -3,6 +3,7 @@
   import 'dayjs/locale/uk'
   import type { Task } from '../../typescript/calendarTask'
   import DOMPurify from 'dompurify'
+  import { ArrowLeft, ArrowRight, RefreshCw } from '@lucide/svelte'
 
   const userLang = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en'
   if (userLang.includes('uk')) {
@@ -20,28 +21,76 @@
 
   const today = dayjs()
   let currentWeekStart = $state(today.subtract((today.day() + 6) % 7, 'day').startOf('day'))
+  let weekTitle = $derived(
+    `${currentWeekStart.format('D MMM')} \u2013 ${currentWeekStart.add(6, 'day').format('D MMM YYYY')}`
+  )
+
+  function previousWeek(): void {
+    currentWeekStart = currentWeekStart.subtract(1, 'week')
+  }
+
+  function resetWeek(): void {
+    const now = dayjs()
+    currentWeekStart = now.subtract((now.day() + 6) % 7, 'day').startOf('day')
+  }
+
+  function nextWeek(): void {
+    currentWeekStart = currentWeekStart.add(1, 'week')
+  }
 
   let weekDays = $derived.by(() => {
     return Array.from({ length: 7 }).map((_, index) => {
-      if (exclude && exclude.includes(index)) return undefined
       const date = currentWeekStart.add(index, 'day')
       return {
         index,
+        dateKey: date.format('DD.MM.YYYY'),
         name: date.format('dddd'),
         dateFormatted: date.format('D MMM'),
-        isToday: date.toDate().getDay() === today.toDate().getDay()
+        isToday: date.isSame(today, 'day')
       }
     })
   })
 
-  function getTasksForDay(dayIndex: number) {
-    return tasks.filter(task => task.day === dayIndex)
+  let visibleWeekDays = $derived(weekDays.filter((day) => !exclude?.includes(day.index)))
+
+  function getTasksForDate(date: string) {
+    return tasks.filter((task) => task.date === date)
   }
 </script>
 
-<section class="max-w-full flex-row">
-    <div class="flex flex-row flex-wrap gap-3 flex-1">
-      {#each weekDays.filter(x => x !== undefined) as day (day.index)}
+<section class="max-w-full">
+  <div class="mb-2 flex items-center justify-between">
+    <h2 class="text-lg font-semibold capitalize">{weekTitle}</h2>
+    <div class="flex items-center gap-1">
+      <button
+        class="btn btn-circle btn-xs btn-ghost"
+        type="button"
+        aria-label="Previous week"
+        onclick={previousWeek}
+      >
+        <ArrowLeft size={14} />
+      </button>
+      <button
+        class="btn btn-circle btn-xs btn-ghost"
+        type="button"
+        aria-label="Current week"
+        onclick={resetWeek}
+      >
+        <RefreshCw size={14} />
+      </button>
+      <button
+        class="btn btn-circle btn-xs btn-ghost"
+        type="button"
+        aria-label="Next week"
+        onclick={nextWeek}
+      >
+        <ArrowRight size={14} />
+      </button>
+    </div>
+  </div>
+
+  <div class="flex flex-row flex-wrap gap-3 flex-1">
+      {#each visibleWeekDays as day (day.dateKey)}
         <div class="flex flex-col max-w-[200px]">
           <div class="pb-3">
             <div class="flex flex-row gap-1 items-center">
@@ -54,7 +103,7 @@
           </div>
 
           <div class="grow space-y-2 overflow-y-auto">
-            {#each getTasksForDay(day.index) as task (task.id)}
+            {#each getTasksForDate(day.dateKey) as task (task.id)}
               <div class="text-sm">
                 <div class="font-bold text-base-content">{task.title}</div>
                 {#if task.description}
@@ -71,5 +120,5 @@
           </div>
         </div>
       {/each}
-    </div>
+  </div>
 </section>

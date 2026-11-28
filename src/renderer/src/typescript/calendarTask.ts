@@ -1,8 +1,9 @@
 export interface Task {
   id: string
   title: string
+  type: string
   description: string
-  day: number
+  date: string
   startsAt: string
   endsAt: string
 }
