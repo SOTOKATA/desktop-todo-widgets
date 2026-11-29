@@ -56,7 +56,30 @@
   })
 
   function getTasksForDate(date: string): Task[] {
-    return tasks.filter((task) => task.date === date)
+    const occurrenceDate = parseCalendarDate(date)
+    if (!occurrenceDate.isValid()) return []
+
+    return tasks.filter((task) => {
+      const startDate = parseCalendarDate(task.date)
+      if (!startDate.isValid() || occurrenceDate.isBefore(startDate, 'day')) return false
+      if (task.repeatUntil && occurrenceDate.isAfter(parseCalendarDate(task.repeatUntil), 'day')) return false
+
+      switch (task.repeat) {
+        case 'week':
+          return occurrenceDate.diff(startDate, 'day') % 7 === 0
+        case 'month':
+          return occurrenceDate.date() === startDate.date()
+        case 'year':
+          return occurrenceDate.date() === startDate.date() && occurrenceDate.month() === startDate.month()
+        default:
+          return occurrenceDate.isSame(startDate, 'day')
+      }
+    })
+  }
+
+  function parseCalendarDate(date: string) {
+    const [day, month, year] = date.split('.')
+    return dayjs(`${year}-${month}-${day}`)
   }
 
   function formatTime(time: string): string {
@@ -233,6 +256,7 @@
 
             <div class="space-y-1">
               {#each getTasksForDate(date.format('DD.MM.YYYY')) as task (task.id)}
+                {@const tooltipId = `task-tooltip-${task.id}-${date.format('DDMMYYYY')}`}
                 <div class="relative min-w-0" use:portalTooltip>
                   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                   <div
@@ -242,13 +266,13 @@
                     transition-colors duration-250
 "
                     tabindex="0"
-                    aria-describedby={`task-tooltip-${task.id}`}
+                    aria-describedby={tooltipId}
                   >
                     {task.title}
                   </div>
 
                   <div
-                    id={`task-tooltip-${task.id}`}
+                    id={tooltipId}
                     role="tooltip"
                     class="fixed z-[9999] w-64 rounded-md border border-white/15 bg-black/90 p-3 text-sm text-white shadow-xl"
                     hidden

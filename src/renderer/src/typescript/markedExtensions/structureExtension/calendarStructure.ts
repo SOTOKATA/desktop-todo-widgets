@@ -1,6 +1,6 @@
 import type { IStructure, Option } from './structureTypes'
 import { InvalidArgumentException } from '../commandExtension/exceptions/commandException'
-import type { Task } from '../../calendarTask'
+import type { RepeatFrequency, Task } from '../../calendarTask'
 import WeekCalendar from '../../../components/calendars/WeekCalendar.svelte'
 import MonthCalendar from '../../../components/calendars/MonthCalendar.svelte'
 
@@ -57,17 +57,43 @@ function processTask(task: Option, parseMarkdown: (markdown: string) => string):
 
   const title = task.args[2]
 
-  const type = task.args.length >= 4 ? task.args[3] : 'normal'
+  const repeatValue = task.args.length >= 4 ? task.args[3] : 'never'
+  const repeatMatch = repeatValue.match(/^(never|week|month|year)(?::(\d{2}\.\d{2}\.\d{4}))?$/)
+  if (!repeatMatch) {
+    throw new Error(`Invalid task repeat "${repeatValue}" (expected never, week, month, year, optionally followed by :DD.MM.YYYY)`)
+  }
+
+  const repeat = repeatMatch[1] as RepeatFrequency
+  const repeatUntil = repeatMatch[2]
+  if (repeatUntil && !isCalendarDate(repeatUntil)) {
+    throw new Error(`Invalid repeat end date "${repeatUntil}" (expected DD.MM.YYYY)`)
+  }
+  if (repeatUntil && compareCalendarDates(repeatUntil, date) < 0) {
+    throw new Error(`Repeat end date "${repeatUntil}" must be on or after the task date "${date}"`)
+  }
+
+  const type = task.args.length >= 5 ? task.args[4] : 'normal'
 
   return {
     date,
     description: task.body ? parseMarkdown(task.body) : '',
     title,
     type,
+    repeat,
+    repeatUntil,
     startsAt,
     endsAt,
     id: crypto.randomUUID()
   }
+}
+
+function compareCalendarDates(left: string, right: string): number {
+  const toTimestamp = (value: string) => {
+    const [day, month, year] = value.split('.').map(Number)
+    return new Date(year, month - 1, day).getTime()
+  }
+
+  return toTimestamp(left) - toTimestamp(right)
 }
 
 function isCalendarDate(value: string): boolean {
