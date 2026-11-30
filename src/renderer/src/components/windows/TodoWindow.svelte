@@ -242,7 +242,7 @@
   </div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="hidden md:block w-full h-full px-3" oncontextmenu={showContextMenu}>
+  <div class="hidden md:block w-full h-full overflow-y-auto px-3" oncontextmenu={showContextMenu}>
     <Grid cols={gridWidth} rows={gridHeight} collision="push" itemSize={{ height: 50 }}>
       {#each todos as todo (todo.id)}
         <GridItem
