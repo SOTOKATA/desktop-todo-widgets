@@ -3,6 +3,8 @@ import { InvalidArgumentException } from '../commandExtension/exceptions/command
 import type { RepeatFrequency, Task } from '../../calendarTask'
 import WeekCalendar from '../../../components/calendars/WeekCalendar.svelte'
 import MonthCalendar from '../../../components/calendars/MonthCalendar.svelte'
+import UniCalendar from '../../../components/calendars/UniCalendar.svelte'
+import { boolExists, valueExists } from '../argsTools'
 
 export const calendarStructure: IStructure = {
   name: 'calendar',
@@ -11,41 +13,55 @@ export const calendarStructure: IStructure = {
 
     const type = args[0]
 
-    const size = args.length === 2 ? args[1] : 'md'
+    const size = valueExists(args, 'size') ?? 'md'
+
+    const hideEmptyDays = boolExists(args, 'hide-nothing')
+
+    const layout = valueExists(args, 'layout')
 
     const tasks = options
       .filter((option) => option.name === 'task')
       .map((task) => processTask(task, parseMarkdown))
 
-    const excludeOption = options.find(x => x.name === 'exclude')
+    const excludeOption = options.find((x) => x.name === 'exclude')
+
+    const props = {
+      tasks,
+      exclude: excludeOption ? processExclude(excludeOption) : undefined,
+      size,
+      hideEmptyDays,
+      flexType: layout
+    }
 
     if (type == 'week')
       return {
         component: WeekCalendar,
-        props: { tasks, exclude: excludeOption ? processExclude(excludeOption) : undefined }
+        props
       }
-
-    if (type === 'month') {
+    else if (type === 'month')
       return {
         component: MonthCalendar,
-        props: { tasks, exclude: excludeOption ? processExclude(excludeOption) : undefined, size }
+        props
       }
-    }
+    else if (type === 'week&month' || type === 'month&week')
+      return {
+        component: UniCalendar,
+        props: { reversed: type === 'month&week', ...props }
+      }
 
-    return `<span class="text-error font-medium">Invalid calendar type (variants: week, month)</span>`
+    return `<span class="text-error font-medium">Invalid calendar type (variants: week, month, week&month)</span>`
   }
 }
 
 function processExclude(exclude: Option): number[] {
-  return exclude.args.map(x => parseInt(x))
+  return exclude.args.map((x) => parseInt(x))
 }
 
 function processTask(task: Option, parseMarkdown: (markdown: string) => string): Task {
   if (task.args.length < 3) throw new InvalidArgumentException('calendar task', 3)
 
   const date = task.args[0]
-  if (!isCalendarDate(date))
-    throw new Error(`Invalid task date "${date}" (expected DD.MM.YYYY)`)
+  if (!isCalendarDate(date)) throw new Error(`Invalid task date "${date}" (expected DD.MM.YYYY)`)
 
   const time = task.args[1]
 
@@ -60,7 +76,9 @@ function processTask(task: Option, parseMarkdown: (markdown: string) => string):
   const repeatValue = task.args.length >= 4 ? task.args[3] : 'never'
   const repeatMatch = repeatValue.match(/^(never|week|month|year)(?::(\d{2}\.\d{2}\.\d{4}))?$/)
   if (!repeatMatch) {
-    throw new Error(`Invalid task repeat "${repeatValue}" (expected never, week, month, year, optionally followed by :DD.MM.YYYY)`)
+    throw new Error(
+      `Invalid task repeat "${repeatValue}" (expected never, week, month, year, optionally followed by :DD.MM.YYYY)`
+    )
   }
 
   const repeat = repeatMatch[1] as RepeatFrequency

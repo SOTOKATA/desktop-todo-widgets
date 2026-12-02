@@ -4,6 +4,7 @@
   import DOMPurify from 'dompurify'
   import type { Task } from '../../typescript/calendarTask'
   import { ArrowRight, ArrowLeft, RefreshCw } from '@lucide/svelte'
+  import { portalTooltip } from '../../typescript/portalTooltip'
 
   const language = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en'
   dayjs.locale(language.includes('uk') ? 'uk' : 'en')
@@ -12,9 +13,10 @@
     tasks: Task[]
     size: string
     exclude?: number[]
+    removeTools?: boolean
   }
 
-  let { tasks, exclude, size }: Props = $props()
+  let { tasks, exclude, size, removeTools }: Props = $props()
 
   const today = dayjs()
   let currentMonth = $state(today.startOf('month'))
@@ -62,7 +64,8 @@
     return tasks.filter((task) => {
       const startDate = parseCalendarDate(task.date)
       if (!startDate.isValid() || occurrenceDate.isBefore(startDate, 'day')) return false
-      if (task.repeatUntil && occurrenceDate.isAfter(parseCalendarDate(task.repeatUntil), 'day')) return false
+      if (task.repeatUntil && occurrenceDate.isAfter(parseCalendarDate(task.repeatUntil), 'day'))
+        return false
 
       switch (task.repeat) {
         case 'week':
@@ -70,7 +73,10 @@
         case 'month':
           return occurrenceDate.date() === startDate.date()
         case 'year':
-          return occurrenceDate.date() === startDate.date() && occurrenceDate.month() === startDate.month()
+          return (
+            occurrenceDate.date() === startDate.date() &&
+            occurrenceDate.month() === startDate.month()
+          )
         default:
           return occurrenceDate.isSame(startDate, 'day')
       }
@@ -111,71 +117,6 @@
     currentMonth = currentMonth.subtract(1, 'month')
   }
 
-  function portalTooltip(trigger: HTMLElement) {
-    const tooltip = trigger.querySelector<HTMLElement>('[role="tooltip"]')
-    if (!tooltip) return
-
-    const originalParent = tooltip.parentElement
-    const originalNextSibling = tooltip.nextSibling
-    document.body.append(tooltip)
-    tooltip.hidden = true
-    tooltip.style.position = 'fixed'
-    tooltip.style.zIndex = '9999'
-    tooltip.style.maxWidth = 'calc(100vw - 16px)'
-
-    let hideTimeout: ReturnType<typeof setTimeout> | undefined
-
-    const positionTooltip = () => {
-      const rect = trigger.getBoundingClientRect()
-      const tooltipRect = tooltip.getBoundingClientRect()
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - tooltipRect.width - 8))
-      const top =
-        rect.bottom + tooltipRect.height + 8 <= window.innerHeight
-          ? rect.bottom + 4
-          : Math.max(8, rect.top - tooltipRect.height - 4)
-
-      tooltip.style.left = `${left}px`
-      tooltip.style.top = `${top}px`
-    }
-
-    const show = () => {
-      if (hideTimeout) clearTimeout(hideTimeout)
-      tooltip.hidden = false
-      positionTooltip()
-    }
-
-    const hide = () => {
-      hideTimeout = setTimeout(() => {
-        tooltip.hidden = true
-      }, 100)
-    }
-
-    trigger.addEventListener('mouseenter', show)
-    trigger.addEventListener('mouseleave', hide)
-    trigger.addEventListener('focusin', show)
-    trigger.addEventListener('focusout', hide)
-    tooltip.addEventListener('mouseenter', show)
-    tooltip.addEventListener('mouseleave', hide)
-    window.addEventListener('scroll', positionTooltip, true)
-    window.addEventListener('resize', positionTooltip)
-
-    return {
-      destroy() {
-        if (hideTimeout) clearTimeout(hideTimeout)
-        trigger.removeEventListener('mouseenter', show)
-        trigger.removeEventListener('mouseleave', hide)
-        trigger.removeEventListener('focusin', show)
-        trigger.removeEventListener('focusout', hide)
-        tooltip.removeEventListener('mouseenter', show)
-        tooltip.removeEventListener('mouseleave', hide)
-        window.removeEventListener('scroll', positionTooltip, true)
-        window.removeEventListener('resize', positionTooltip)
-        if (originalParent) originalParent.insertBefore(tooltip, originalNextSibling)
-        else tooltip.remove()
-      }
-    }
-  }
-
   function getView(task: Task): string {
     if (task.type === 'warning') return 'bg-warning/30 hover:bg-warning/40'
     if (task.type === 'critical') return 'bg-error/50 hover:bg-error/60'
@@ -193,38 +134,40 @@
 </script>
 
 <section class="max-w-full">
-  <div class="mb-2 flex items-center justify-between">
-    <h2 class="text-lg font-semibold capitalize">{monthTitle}</h2>
+  {#if !removeTools}
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="text-lg font-semibold capitalize">{monthTitle}</h2>
 
-    <div class="flex items-center gap-1">
-      <button
-        class="btn btn-circle btn-xs btn-ghost"
-        type="button"
-        aria-label="Previous month"
-        onclick={prevMonth}
-      >
-        <ArrowLeft size={14} />
-      </button>
+      <div class="flex items-center gap-1">
+        <button
+          class="btn btn-circle btn-xs btn-ghost"
+          type="button"
+          aria-label="Previous month"
+          onclick={prevMonth}
+        >
+          <ArrowLeft size={14} />
+        </button>
 
-      <button
-        class="btn btn-circle btn-xs btn-ghost"
-        type="button"
-        aria-label="Current month"
-        onclick={resetMonth}
-      >
-        <RefreshCw size={14} />
-      </button>
+        <button
+          class="btn btn-circle btn-xs btn-ghost"
+          type="button"
+          aria-label="Current month"
+          onclick={resetMonth}
+        >
+          <RefreshCw size={14} />
+        </button>
 
-      <button
-        class="btn btn-circle btn-xs btn-ghost"
-        type="button"
-        aria-label="Next month"
-        onclick={nextMonth}
-      >
-        <ArrowRight size={14} />
-      </button>
+        <button
+          class="btn btn-circle btn-xs btn-ghost"
+          type="button"
+          aria-label="Next month"
+          onclick={nextMonth}
+        >
+          <ArrowRight size={14} />
+        </button>
+      </div>
     </div>
-  </div>
+  {/if}
 
   <div
     class="grid overflow-visible bg-transparent"
@@ -245,11 +188,7 @@
         >
           {#if date}
             <div class="mb-1 flex items-center justify-between">
-              <span
-                class="text-xs {date.isSame(today, 'day')
-                  ? 'font-bold text-primary'
-                  : ''}"
-              >
+              <span class="text-xs {date.isSame(today, 'day') ? 'font-bold text-primary' : ''}">
                 {date.format('D')}
               </span>
             </div>
