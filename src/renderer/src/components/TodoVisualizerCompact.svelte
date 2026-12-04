@@ -28,66 +28,71 @@
   }: Props = $props()
 </script>
 
-<div class="relative">
-  <label class="fixed top-0 right-0 relative flex flex-col gap-3 items-center justify-between">
-    <input
-      type="checkbox"
-      class="checkbox checkbox-sm checkbox-ghost"
-      bind:checked={completed}
-      onchange={() => toggleCompleted()}
-    />
 
-    {#if todo.completeUntil}
-      <span class="absolute left-1/2 -translate-x-1/2 badge-sm bg-black/20 px-2 py-0.5 rounded-md">
+  <!-- Controls -->
+  <div class="relative w-full h-full min-w-0 overflow-auto no-scrollbar flow-root">
+    <!-- Controls -->
+    <div class="float-right relative z-20 flex items-center gap-2 ml-3 mb-1">
+      {#if todo.completeUntil}
+      <span class="badge-sm bg-black/20 px-2 py-0.5 rounded-md">
         {getDaysUntil(todo.completeUntil)}
       </span>
-    {/if}
-
-    <div class="flex flex-row gap-3 items-center ms-auto">
-      {#if todo.pinned}
-        <Pin size={14} class="opacity-70" />
       {/if}
+
+      {#if todo.pinned}
+        <Pin size={14} class="opacity-70 shrink-0" />
+      {/if}
+
+      <input
+        type="checkbox"
+        class="checkbox checkbox-sm checkbox-ghost"
+        bind:checked={completed}
+        onchange={() => toggleCompleted()}
+      />
+
+      <button
+        class="btn btn-circle btn-xs shrink-0 border-transparent
+             bg-transparent hover:bg-transparent
+             active:bg-transparent shadow-none"
+        type="button"
+        onclick={() => toggleClosed()}
+      >
+        {#if todo.closed}
+          <ChevronUp size={14} />
+        {:else}
+          <ChevronDown size={14} />
+        {/if}
+      </button>
     </div>
 
-    <button
-      class="btn btn-circle btn-xs shrink-0 border-transparent bg-transparent hover:bg-transparent active:bg-transparent shadow-none"
-      type="button"
-      onclick={() => toggleClosed()}
-    >
-      {#if todo.closed}
-        <ChevronUp size={14} />
-      {:else}
-        <ChevronDown size={14} />
-      {/if}
-    </button>
-  </label>
-
-  {#if todo.description && !todo.closed}
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="flex border flex-row gap-3 w-full items-center overflow-scroll no-scrollbar w-full h-full relative"
-      onclick={(e) => {
-        handleDescriptionClick(e)
-      }}
-    >
-      {#if secret}
-        <span class="absolute flex flex-col w-full h-full items-center justify-center opacity-70">
+    <!-- Description -->
+    {#if todo.description && !todo.closed}
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div onclick={handleDescriptionClick}>
+        {#if secret}
+        <span
+          class="absolute inset-0 z-10 flex items-center
+                 justify-center opacity-70"
+        >
           <LockKeyhole size={16} />
         </span>
-      {/if}
-      <input type="checkbox" readonly class="checkbox checkbox-sm checkbox-ghost invisible" />
-      <div
-        class="markdown opacity-90 {completedTextClasses()} duration-200 transition-all w-full h-full
-            {todo.secret ? 'hover:cursor-pointer' : ''} {secret ? 'blur-xs' : ''}"
-        use:mountStructureComponents
-      >
-        {#await renderedDescription then rDescription}
-          {@html DOMPurify.sanitize(rDescription, {
-            ADD_ATTR: ['target']
-          })}
-        {/await}
+        {/if}
+
+        <div
+          class="markdown opacity-90
+               {completedTextClasses()}
+               duration-200 transition-all
+               {todo.secret ? 'hover:cursor-pointer' : ''}
+               {secret ? 'blur-xs' : ''}"
+          use:mountStructureComponents
+        >
+          {#await renderedDescription then rDescription}
+            {@html DOMPurify.sanitize(rDescription, {
+              ADD_ATTR: ['target']
+            })}
+          {/await}
+        </div>
       </div>
-    </div>
-  {/if}
-</div>
+    {/if}
+  </div>

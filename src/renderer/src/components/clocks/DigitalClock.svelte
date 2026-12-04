@@ -7,6 +7,11 @@
     showSeconds?: boolean
     showMinutes?: boolean
     showHours?: boolean
+    showDay?: boolean
+    showYear?: boolean
+    showMonth?: boolean
+    showDate?: boolean
+    note?: string
   }
 
   let {
@@ -14,13 +19,19 @@
     showTimezone,
     showSeconds = false,
     showMinutes = true,
-    showHours = true
+    showHours = true,
+    showDate = false,
+    showDay = false,
+    showMonth = false,
+    showYear = false,
+    note
   }: Props = $props()
 
   // Clock logic
   let currentTime: string = $state('')
+  let currentDate: string = $state('')
 
-  let dateFormatter = $derived(
+  let timeFormatter = $derived(
     new Intl.DateTimeFormat(undefined, {
       timeZone: timezone,
       hour: showHours ? '2-digit' : undefined,
@@ -29,15 +40,28 @@
     })
   )
 
-  function updateCurrentTime(): void {
-    currentTime = dateFormatter.format(new Date())
+  let dateFormatter = $derived(
+    new Intl.DateTimeFormat(undefined, {
+      timeZone: timezone,
+      day: showDay ? '2-digit' : undefined,
+      month: showMonth ? '2-digit' : undefined,
+      year: showYear ? '2-digit' : undefined
+    })
+  )
+
+  function updateCurrentInfo(): void {
+    const time = new Date()
+
+    currentTime = timeFormatter.format(time)
+
+    if (showDate) currentDate = dateFormatter.format(time)
   }
 
   // Interval
   let timerId: number = 0
   onMount(() => {
-    updateCurrentTime()
-    timerId = setInterval(() => updateCurrentTime(), 1000)
+    updateCurrentInfo()
+    timerId = setInterval(() => updateCurrentInfo(), 1000)
   })
 
   onDestroy(() => {
@@ -45,13 +69,18 @@
   })
 </script>
 
-<section
-  class="flex flex-col items-center justify-center p-1">
+<section class="flex flex-col items-center justify-center p-1">
   <!-- clock -->
   {#if currentTime}
     <span class="font-medium">{currentTime}</span>
   {/if}
+  {#if showDate}
+    <span class="opacity-70 text-xs">{currentDate}</span>
+  {/if}
   {#if showTimezone}
     <span class="opacity-70 text-xs">{timezone}</span>
+  {/if}
+  {#if note}
+    <span class="opacity-70 text-xs">{note}</span>
   {/if}
 </section>
