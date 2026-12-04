@@ -84,15 +84,22 @@
 </script>
 
 <section class="flex flex-col items-center justify-center gap-0.5 p-1">
-  <!-- Analog clock -->
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 100 100"
-    class="max-w-full shrink-0 text-current"
-    role="img"
-    aria-label={timeFormatter.format(now)}
+  <div
+    class="relative shrink-0 overflow-hidden"
+    style:width={`${size}px`}
+    style:height={`${size}px`}
+    style:min-width={`${size}px`}
+    style:min-height={`${size}px`}
+    style:contain="strict"
   >
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      class="absolute inset-0 block size-full text-current overflow-hidden"
+      role="img"
+      aria-label={timeFormatter.format(now)}
+    >
     <!-- Clock border -->
     <circle
       cx="50"
@@ -164,6 +171,7 @@
     <!-- Center -->
     <circle cx="50" cy="50" r="3" fill="currentColor" />
   </svg>
+  </div>
 
   {#if analogShowTime && currentTime}
     <span class="font-medium">{currentTime}</span>
