@@ -23,7 +23,7 @@
   let secret: boolean = $state(false)
 
   async function addTodo(): Promise<void> {
-    if (!title.trim() || new Date(completeUntil) < new Date() || isProcess) return
+    if (new Date(completeUntil) < new Date() || isProcess) return
 
     isProcess = true
 

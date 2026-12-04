@@ -37,7 +37,7 @@
   })
 
   async function changeTodo(): Promise<void> {
-    if (!todoId || !title.trim() || new Date(completeUntil) < new Date() || isProcess) return
+    if (!todoId || new Date(completeUntil) < new Date() || isProcess) return
 
     isProcess = true
     await window.databaseAPI.todoAPI.update(todoId, {

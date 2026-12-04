@@ -4,14 +4,19 @@ import { findClosingParen } from '../secretAreaExtension'
 import type { ICommand } from './ICommand'
 import { decryptCommandLine } from './decryptCommandLine'
 import { intervalCommand } from './commands/IntervalCommand'
+import { registerStructureComponent } from '../structureExtension/structureComponentMount'
+import { clockCommand } from './commands/ClockCommand'
 
-export const commands: ICommand[] = [intervalCommand, dateTimeNow, secretCommand]
+export const commands: ICommand[] = [intervalCommand, dateTimeNow, secretCommand, clockCommand]
 
 export function detectCommand(commandName: string): ICommand | undefined {
   return commands.find((c) => c.name === commandName)
 }
 
-export function createCommandExtension(markedInstance: any, registerInterval?: (id: ReturnType<typeof setInterval>) => void) {
+export function createCommandExtension(
+  markedInstance: any,
+  registerInterval?: (id: ReturnType<typeof setInterval>) => void
+) {
   function executeCommandLine(source: string): string {
     const trimmed = source.trim()
 
@@ -90,8 +95,10 @@ export function createCommandExtension(markedInstance: any, registerInterval?: (
         return `<span class="text-error font-medium">Command '${object.commandLine.commandName}' is not found.</span>`
 
       try {
-        const elementId = `command-${crypto.randomUUID()}`
-        return `<span id="${elementId}">${command.execute({
+        const id = crypto.randomUUID()
+        const elementId = `command-${id}`
+
+        const result = command.execute({
           html: markedInstance.parseInline(object.commandLine.args.join(' ')),
           args: object.commandLine.args,
           setContent: (content: string) => {
@@ -102,7 +109,14 @@ export function createCommandExtension(markedInstance: any, registerInterval?: (
           },
           execute: executeCommandLine,
           registerInterval
-        })}</span>`
+        })
+
+        if (typeof result === 'string') {
+          return `<span id="${elementId}">${result}</span>`
+        }
+
+        registerStructureComponent(id, result)
+        return `<div id="${elementId}" data-structure-component="${id}"></div>`
       } catch (e: unknown) {
         return `<span class="text-error font-medium">${e.message}</span>`
       }

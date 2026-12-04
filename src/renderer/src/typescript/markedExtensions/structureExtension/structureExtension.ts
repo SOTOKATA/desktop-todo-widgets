@@ -2,7 +2,6 @@ import type { Marked } from 'marked'
 import { parseStructure } from './parseStructure'
 import { registerStructureComponent } from './structureComponentMount'
 import { structures } from './structureRegistry'
-import type { Option } from './structureTypes'
 
 export function createStructureExtension(marked: Marked) {
   return {
@@ -30,9 +29,9 @@ export function createStructureExtension(marked: Marked) {
 
     renderer(token: any) {
       const structure = structures.find((item) => item.name === token.name)
-      if (!structure) {
+
+      if (!structure)
         return `<span class="text-error font-medium">Structure '${token.name}' is not found.</span>`
-      }
 
       try {
         const result = structure.execute({
