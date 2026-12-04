@@ -9,6 +9,7 @@
   import ButtonSelect from '../ButtonSelect.svelte'
   import { relativeTypeButtonClass } from './utils'
   import MarkdownEditor from '../MarkdownEditor.svelte'
+  import { Pane, PaneGroup, PaneResizer } from 'paneforge'
 
   const placeholderDescription: string = `- Milk 1L
 - Bread
@@ -43,67 +44,101 @@
 </script>
 
 <WindowMockup title="Add Todo" classHeader="bg-base-100!" classContent="bg-base-100!">
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-3 md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] md:gap-3">
-    <form
-      class="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden"
-      onsubmit={(event) => {
-        event.preventDefault()
-        void addTodo()
-      }}
-    >
-      <div>
-        <Input label="Title" id="title" type="text" bind:value={title} placeholder="Product list" />
-      </div>
+  <div class="relative flex-1 min-h-0 min-w-0 overflow-hidden">
+    <div class="absolute inset-3 overflow-hidden">
+      <PaneGroup
+        direction="horizontal"
+        autoSaveId="change-todo-layout"
+        class="h-full w-full overflow-hidden"
+      >
+        <Pane defaultSize={50} minSize={30}>
+          <form
+            class="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden"
+            onsubmit={(event) => {
+              event.preventDefault()
+              void addTodo()
+            }}
+          >
+            <div>
+              <Input
+                label="Title"
+                id="title"
+                type="text"
+                bind:value={title}
+                placeholder="Product list"
+              />
+            </div>
 
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden">
-        <MarkdownEditor bind:content={description} />
-      </div>
+            <div class="min-h-0 min-w-0 flex-1 overflow-hidden">
+              <MarkdownEditor bind:content={description} />
+            </div>
 
-      <div>
-        <Input
-          label="Complete until"
-          id="complete_until"
-          type="datetime-local"
-          min={new Date().toISOString()}
-          bind:value={completeUntil}
-        />
-      </div>
+            <div>
+              <Input
+                label="Complete until"
+                id="complete_until"
+                type="datetime-local"
+                min={new Date().toISOString()}
+                bind:value={completeUntil}
+              />
+            </div>
 
-      <div>
-        <ButtonSelect
-          label="Type"
-          collection={TodoTypes}
-          getValue={(item) => item.value}
-          getLabel={(item) => item.label}
-          getButtonClass={(item) => relativeTypeButtonClass(type, item.value)}
-          bind:value={type}
-        />
-      </div>
+            <div>
+              <ButtonSelect
+                label="Type"
+                collection={TodoTypes}
+                getValue={(item) => item.value}
+                getLabel={(item) => item.label}
+                getButtonClass={(item) => relativeTypeButtonClass(type, item.value)}
+                bind:value={type}
+              />
+            </div>
 
-      <div>
-        <Checkbox label="Secret" icon={KeyRound} id="secret" bind:value={secret} />
-      </div>
+            <div>
+              <Checkbox label="Secret" icon={KeyRound} id="secret" bind:value={secret} />
+            </div>
 
-      <div class="flex justify-end gap-3 pt-2">
-        <button class="btn btn-sm btn-primary" disabled={isProcess}>Add</button>
-        <button
-          class="btn btn-sm btn-ghost"
-          type="button"
-          onclick={() => window.todoModalAPI.close()}>Cancel</button
+            <div class="flex justify-end gap-3 pt-2">
+              <button class="btn btn-sm btn-primary" disabled={isProcess}>Add</button>
+              <button
+                class="btn btn-sm btn-ghost"
+                type="button"
+                onclick={() => window.todoModalAPI.close()}>Cancel</button
+              >
+            </div>
+          </form>
+        </Pane>
+
+        <PaneResizer
+          class="group relative mx-1 flex w-2 shrink-0
+               cursor-col-resize items-center justify-center
+               outline-none"
         >
-      </div>
-    </form>
+          <div
+            class="h-12 w-1 rounded-full bg-base-300
+                 transition-all duration-150
+                 group-hover:h-20
+                 group-hover:bg-primary
+                 group-active:bg-primary"
+          ></div>
+        </PaneResizer>
 
-    <div class="mockup-window bg-base-200 md:flex hidden">
-      <div class="absolute top-3 right-4">
-        <div class="badge badge-sm badge-primary rounded-md">Description Preview</div>
-      </div>
+        <Pane defaultSize={50} minSize={20}>
+          <div
+            class="mockup-window relative flex h-full w-full
+                 min-h-0 min-w-0 flex-col
+                 overflow-hidden bg-base-200"
+          >
+            <div class="absolute top-3 right-4">
+              <div class="badge badge-sm badge-primary rounded-md">Description Preview</div>
+            </div>
 
-      <div class="overflow-auto flex-1 min-h-0 h-full px-3">
-        <MarkdownRenderer
-          content={description}
-        />
-      </div>
+            <div class="flex-1 min-h-0 overflow-auto px-3">
+              <MarkdownRenderer content={description} />
+            </div>
+          </div>
+        </Pane>
+      </PaneGroup>
     </div>
   </div>
 </WindowMockup>

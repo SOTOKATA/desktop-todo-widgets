@@ -5,6 +5,7 @@
   import type { Task } from '../../typescript/calendarTask'
   import { ArrowRight, ArrowLeft, RefreshCw } from '@lucide/svelte'
   import { portalTooltip } from '../../typescript/portalTooltip'
+  import { getTaskTime } from "./calendarUtils";
 
   const language = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en'
   dayjs.locale(language.includes('uk') ? 'uk' : 'en')
@@ -80,7 +81,7 @@
         default:
           return occurrenceDate.isSame(startDate, 'day')
       }
-    })
+    }).sort((a, b) => getTaskTime(a.startsAt) - getTaskTime(b.startsAt))
   }
 
   function parseCalendarDate(date: string) {

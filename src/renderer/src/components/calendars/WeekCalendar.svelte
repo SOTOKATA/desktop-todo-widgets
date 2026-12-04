@@ -5,6 +5,7 @@
   import DOMPurify from 'dompurify'
   import { ArrowLeft, ArrowRight, RefreshCw } from '@lucide/svelte'
   import { portalTooltip } from '../../typescript/portalTooltip'
+  import { getTaskTime } from "./calendarUtils";
 
   const userLang = typeof navigator !== 'undefined' ? navigator.language.toLowerCase() : 'en'
   if (userLang.includes('uk')) {
@@ -19,9 +20,10 @@
     size?: string
     removeTools: boolean
     hideEmptyDays?: boolean
+    hidePassedDays?: boolean
   }
 
-  let { tasks, exclude, size, removeTools, hideEmptyDays }: Props = $props()
+  let { tasks, exclude, size, removeTools, hideEmptyDays, hidePassedDays }: Props = $props()
 
   const today = dayjs()
   let currentWeekStart = $state(today.subtract((today.day() + 6) % 7, 'day').startOf('day'))
@@ -50,7 +52,8 @@
         dateKey: date.format('DD.MM.YYYY'),
         name: date.format('dddd'),
         dateFormatted: date.format('D MMM'),
-        isToday: date.isSame(today, 'day')
+        isToday: date.isSame(today, 'day'),
+        isAfterToday: date.isAfter(today, 'day') || date.isSame(today, 'day')
       }
     })
   })
@@ -59,7 +62,8 @@
     weekDays.filter(
       (day) =>
         !exclude?.includes(day.index) &&
-        (!hideEmptyDays || getTasksForDate(day.dateKey).length > 0)
+        (!hideEmptyDays || getTasksForDate(day.dateKey).length > 0) &&
+        (!hidePassedDays || day.isAfterToday)
     )
   )
 
@@ -86,7 +90,7 @@
         default:
           return occurrenceDate.isSame(startDate, 'day')
       }
-    })
+    }).sort((a, b) => getTaskTime(a.startsAt) - getTaskTime(b.startsAt))
   }
 
   function parseCalendarDate(date: string) {
@@ -94,34 +98,11 @@
     return dayjs(`${year}-${month}-${day}`)
   }
 
-  function getRelativeTaskSize(): string {
-    switch (size) {
-      case 'md': return 'text-sm'
-      case 'lg': return ''
-      case 'sm': return 'text-xs'
-      case 'xs': return 'text-[10px]'
-      default: return 'text-sm'
-    }
-  }
-
-  function getRelativeDayTitleSize(): string {
-    switch (size) {
-      case 'md': return 'text-sm'
-      case 'lg': return 'text-xl'
-      case 'sm': return 'text-sm'
-      case 'xs': return 'text-xs'
-      default: return 'text-sm'
-    }
-  }
-
-  function getRelativeDateSize(): string {
-    switch (size) {
-      case 'md': return 'text-[10px]'
-      case 'lg': return 'text-[12px]'
-      case 'sm': return 'text-[9px]'
-      case 'xs': return 'text-[9px]'
-      default: return 'text-[10px]'
-    }
+  const relativeSizes = {
+    xs: { task: 'text-[10px]', title: 'text-xs', date: 'text-[9px]' },
+    sm: { task: 'text-xs', title: 'text-sm', date: 'text-[9px]' },
+    md: { task: 'text-sm', title: 'text-sm', date: 'text-[10px]' },
+    lg: { task: '', title: 'text-xl', date: 'text-[12px]' },
   }
 
   function getView(task: Task): string {
@@ -185,7 +166,7 @@
       <div class="flex flex-col {day.isToday ? 'bg-white/10 p-1 rounded-sm' : ''}">
         <div class="pb-3">
           <div class="flex flex-row gap-1 items-center">
-            <div class="font-semibold capitalize {getRelativeDayTitleSize()}">{day.name}</div>
+            <div class="font-semibold capitalize {relativeSizes[size ?? 'md']?.title}">{day.name}</div>
             {#if day.isToday}
               <div aria-label="status" class="status status-primary"></div>
             {/if}
@@ -213,12 +194,12 @@
       class="
         truncate rounded px-1.5 py-0.5
         text-xs font-medium {getView(task)}
-        transition-colors duration-250 {getRelativeTaskSize()}
+        transition-colors duration-250 {relativeSizes[size ?? 'md']?.task}
       "
     >
       <div class="font-bold text-base-content">{task.title}</div>
       {#if task.startsAt.toLowerCase() !== 'xx:xx' || task.endsAt.toLowerCase() !== 'xx:xx'}
-        <div class="{getRelativeDateSize()} opacity-50 mt-1 font-mono">
+        <div class="{relativeSizes[size ?? 'md']?.date} opacity-50 mt-1 font-mono">
           {task.startsAt} - {task.endsAt}
         </div>
       {/if}

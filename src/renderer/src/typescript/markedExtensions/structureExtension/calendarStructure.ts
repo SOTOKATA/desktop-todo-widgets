@@ -13,12 +13,6 @@ export const calendarStructure: IStructure = {
 
     const type = args[0]
 
-    const size = valueExists(args, 'size') ?? 'md'
-
-    const hideEmptyDays = boolExists(args, 'hide-nothing')
-
-    const layout = valueExists(args, 'layout')
-
     const tasks = options
       .filter((option) => option.name === 'task')
       .map((task) => processTask(task, parseMarkdown))
@@ -28,9 +22,10 @@ export const calendarStructure: IStructure = {
     const props = {
       tasks,
       exclude: excludeOption ? processExclude(excludeOption) : undefined,
-      size,
-      hideEmptyDays,
-      flexType: layout
+      size: valueExists(args, 'size') ?? 'md',
+      hideEmptyDays: boolExists(args, 'hide-nothing'),
+      hidePassedDays: boolExists(args, 'hide-passed'),
+      flexType: valueExists(args, 'layout')
     }
 
     if (type == 'week')

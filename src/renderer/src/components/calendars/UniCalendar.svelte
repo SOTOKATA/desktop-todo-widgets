@@ -8,12 +8,13 @@
     tasks: Task[]
     exclude?: number[]
     hideEmptyDays?: boolean
+    hidePassedDays?: boolean
     size?: string
     flexType?: 'h' | 'r' | 'v'
     reversed?: boolean
   }
 
-  let { tasks, exclude = [], size, hideEmptyDays, flexType, reversed }: Props = $props()
+  let { tasks, exclude = [], size, hideEmptyDays, flexType, reversed, hidePassedDays }: Props = $props()
 
   let monthTitle = $derived(dayjs().startOf('month').format('MMMM YYYY'))
 
@@ -35,9 +36,9 @@
   <div class="flex-1 flex gap-3 {getRelativeFlex()}">
     {#if reversed}
       <MonthCalendar {tasks} {exclude} {size} removeTools />
-      <WeekCalendar {tasks} {exclude} {size} removeTools {hideEmptyDays} />
+      <WeekCalendar {tasks} {exclude} {size} removeTools {hideEmptyDays} {hidePassedDays} />
     {:else}
-      <WeekCalendar {tasks} {exclude} {size} removeTools {hideEmptyDays} />
+      <WeekCalendar {tasks} {exclude} {size} removeTools {hideEmptyDays} {hidePassedDays} />
       <MonthCalendar {tasks} {exclude} {size} removeTools />
     {/if}
   </div>
