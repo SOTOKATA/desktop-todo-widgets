@@ -1,6 +1,6 @@
 {
   "name": "widget-windows",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Simple widget app to manage personal todos.",
   "main": "./out/main/index.js",
   "author": "sotok14.com",
